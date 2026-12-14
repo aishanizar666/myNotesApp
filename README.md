@@ -11,12 +11,12 @@ flutter run
 To log in, enter any valid email and a password with at least 6 characters.
 
 ## Folders
-- `lib/models` - Course, Entry, EntryType
-- `lib/data` - sample data
-- `lib/repositories` - data access (will use Supabase in phase 2)
+- `lib/models` - Course and Entry classes
+- `lib/data` - sample data and the repository (will use Supabase in phase 2)
 - `lib/providers` - state management with provider
-- `lib/features` - the screens
-- `lib/core` - routes, drawer, validators
+- `lib/screens` - all the screens
+- `lib/widgets` - drawer, course card, entry tile
+- `lib/helpers.dart` - validators and date format
 
 ## Tests
 ```

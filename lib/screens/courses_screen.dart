@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/widgets/app_drawer.dart';
-import '../../models/course.dart';
-import '../../providers/notebook_provider.dart';
+import '../widgets/app_drawer.dart';
+import '../models/course.dart';
+import '../providers/notebook_provider.dart';
 import 'add_course_screen.dart';
 import 'course_details_screen.dart';
-import 'widgets/course_card.dart';
+import '../widgets/course_card.dart';
 
 class CoursesScreen extends StatefulWidget {
   const CoursesScreen({super.key});
@@ -37,7 +37,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
   Future<void> editCourse(Course oldCourse) async {
     final course = await Navigator.push<Course>(
       context,
-      MaterialPageRoute(builder: (context) => AddCourseScreen(course: oldCourse)),
+      MaterialPageRoute(
+        builder: (context) => AddCourseScreen(course: oldCourse),
+      ),
     );
     if (course == null || !mounted) return;
     await context.read<NotebookProvider>().updateCourse(course);
@@ -50,7 +52,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
         title: const Text('Delete course'),
         content: Text('Delete "${course.name}" and all its entries?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () {
               Navigator.pop(dialogContext);
@@ -84,7 +89,9 @@ class _CoursesScreenState extends State<CoursesScreen> {
           return Consumer<NotebookProvider>(
             builder: (context, notebook, child) {
               if (notebook.courses.isEmpty) {
-                return const Center(child: Text('No courses yet. Press + to add one.'));
+                return const Center(
+                  child: Text('No courses yet. Press + to add one.'),
+                );
               }
               return ListView.builder(
                 itemCount: notebook.courses.length,
@@ -95,7 +102,10 @@ class _CoursesScreenState extends State<CoursesScreen> {
                     entriesCount: notebook.entriesOfCourse(course.id).length,
                     onTap: () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => CourseDetailsScreen(courseId: course.id)),
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            CourseDetailsScreen(courseId: course.id),
+                      ),
                     ),
                     onEdit: () => editCourse(course),
                     onDelete: () => deleteCourse(course),

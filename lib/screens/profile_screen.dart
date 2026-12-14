@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/widgets/app_drawer.dart';
-import '../../providers/notebook_provider.dart';
-import '../../providers/user_provider.dart';
+import '../widgets/app_drawer.dart';
+import '../providers/notebook_provider.dart';
+import '../providers/user_provider.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});

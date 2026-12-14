@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/routes.dart';
-import '../../core/validators.dart';
-import '../../providers/user_provider.dart';
+import '../helpers.dart';
+import '../providers/user_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -29,7 +28,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     formKey.currentState!.save();
 
     context.read<UserProvider>().register(name, email);
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.courses, (route) => false);
+    Navigator.pushNamedAndRemoveUntil(context, '/courses', (route) => false);
   }
 
   @override
@@ -61,15 +60,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 validator: validatePassword,
               ),
               TextFormField(
-                decoration: const InputDecoration(labelText: 'Confirm password'),
+                decoration: const InputDecoration(
+                  labelText: 'Confirm password',
+                ),
                 obscureText: true,
                 validator: (value) {
-                  if (value != passwordController.text) return 'Passwords do not match';
+                  if (value != passwordController.text)
+                    return 'Passwords do not match';
                   return null;
                 },
               ),
               const SizedBox(height: 20),
-              ElevatedButton(onPressed: register, child: const Text('Register')),
+              ElevatedButton(
+                onPressed: register,
+                child: const Text('Register'),
+              ),
             ],
           ),
         ),

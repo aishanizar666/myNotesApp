@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../core/validators.dart';
-import '../../models/course.dart';
+
+import '../helpers.dart';
+import '../models/course.dart';
 
 // Used to add a new course or edit an old one.
 class AddCourseScreen extends StatefulWidget {
@@ -90,16 +91,21 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
                 initialValue: colors.containsValue(color) ? color : null,
                 decoration: const InputDecoration(labelText: 'Color'),
                 items: colors.keys
-                    .map((colorName) => DropdownMenuItem(
-                          value: colors[colorName],
-                          child: Row(
-                            children: [
-                              CircleAvatar(radius: 8, backgroundColor: Color(colors[colorName]!)),
-                              const SizedBox(width: 8),
-                              Text(colorName),
-                            ],
-                          ),
-                        ))
+                    .map(
+                      (colorName) => DropdownMenuItem(
+                        value: colors[colorName],
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 8,
+                              backgroundColor: Color(colors[colorName]!),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(colorName),
+                          ],
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (value) {
                   setState(() {
@@ -109,7 +115,10 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
                 validator: (value) => value == null ? 'Choose a color' : null,
               ),
               const SizedBox(height: 20),
-              ElevatedButton(onPressed: save, child: Text(isEdit ? 'Save' : 'Add Course')),
+              ElevatedButton(
+                onPressed: save,
+                child: Text(isEdit ? 'Save' : 'Add Course'),
+              ),
             ],
           ),
         ),

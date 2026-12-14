@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'core/routes.dart';
-import 'features/auth/login_screen.dart';
-import 'features/auth/register_screen.dart';
-import 'features/courses/courses_screen.dart';
-import 'features/important_dates/important_dates_screen.dart';
-import 'features/profile/profile_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
+import 'screens/courses_screen.dart';
+import 'screens/important_dates_screen.dart';
+import 'screens/profile_screen.dart';
 import 'providers/notebook_provider.dart';
 import 'providers/user_provider.dart';
 
@@ -30,13 +29,13 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'My Courses Notebook',
       debugShowCheckedModeBanner: false,
-      initialRoute: AppRoutes.login,
+      initialRoute: '/',
       routes: {
-        AppRoutes.login: (context) => const LoginScreen(),
-        AppRoutes.register: (context) => const RegisterScreen(),
-        AppRoutes.courses: (context) => const CoursesScreen(),
-        AppRoutes.importantDates: (context) => const ImportantDatesScreen(),
-        AppRoutes.profile: (context) => const ProfileScreen(),
+        '/': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
+        '/courses': (context) => const CoursesScreen(),
+        '/important-dates': (context) => const ImportantDatesScreen(),
+        '/profile': (context) => const ProfileScreen(),
       },
     );
   }

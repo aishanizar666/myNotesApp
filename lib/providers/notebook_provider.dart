@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/course.dart';
 import '../models/entry.dart';
-import '../models/entry_type.dart';
-import '../repositories/notebook_repository.dart';
+import '../data/notebook_repository.dart';
 
-// Shared data for all screens: courses and entries.
-// When something changes we call notifyListeners() and
-// every Consumer<NotebookProvider> rebuilds.
+// we use ai and youtube to use providers
 class NotebookProvider extends ChangeNotifier {
   final NotebookRepository repository = NotebookRepository();
 
@@ -41,13 +38,21 @@ class NotebookProvider extends ChangeNotifier {
     return entries.where((e) => e.courseId == courseId).toList();
   }
 
-  // Search by title or content, filter by type and bookmark.
-  List<Entry> searchEntries(String courseId, String text, EntryType? type, bool onlyBookmarked) {
+  List<Entry> searchEntries(
+    String courseId,
+    String text,
+    EntryType? type,
+    bool onlyBookmarked,
+  ) {
     List<Entry> result = entriesOfCourse(courseId);
     if (text.isNotEmpty) {
       String q = text.toLowerCase();
       result = result
-          .where((e) => e.title.toLowerCase().contains(q) || e.content.toLowerCase().contains(q))
+          .where(
+            (e) =>
+                e.title.toLowerCase().contains(q) ||
+                e.content.toLowerCase().contains(q),
+          )
           .toList();
     }
     if (type != null) {
@@ -60,7 +65,6 @@ class NotebookProvider extends ChangeNotifier {
     return result;
   }
 
-  // Entries that have an event date, from all courses, sorted by date.
   List<Entry> importantDates() {
     List<Entry> result = entries.where((e) => e.eventDate != null).toList();
     result.sort((a, b) => a.eventDate!.compareTo(b.eventDate!));

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../providers/notebook_provider.dart';
-import '../../providers/user_provider.dart';
-import '../routes.dart';
+import '../providers/notebook_provider.dart';
+import '../providers/user_provider.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -24,24 +23,26 @@ class AppDrawer extends StatelessWidget {
               return UserAccountsDrawerHeader(
                 accountName: Text(user.name),
                 accountEmail: Text(user.email),
-                currentAccountPicture: const CircleAvatar(child: Icon(Icons.person)),
+                currentAccountPicture: const CircleAvatar(
+                  child: Icon(Icons.person),
+                ),
               );
             },
           ),
           ListTile(
             leading: const Icon(Icons.book),
             title: const Text('My Courses'),
-            onTap: () => openPage(context, AppRoutes.courses),
+            onTap: () => openPage(context, '/courses'),
           ),
           ListTile(
             leading: const Icon(Icons.event),
             title: const Text('Important Dates'),
-            onTap: () => openPage(context, AppRoutes.importantDates),
+            onTap: () => openPage(context, '/important-dates'),
           ),
           ListTile(
             leading: const Icon(Icons.person),
             title: const Text('Profile'),
-            onTap: () => openPage(context, AppRoutes.profile),
+            onTap: () => openPage(context, '/profile'),
           ),
           const Divider(),
           ListTile(
@@ -58,5 +59,5 @@ class AppDrawer extends StatelessWidget {
 void logout(BuildContext context) {
   context.read<UserProvider>().logout();
   context.read<NotebookProvider>().clear();
-  Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
+  Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
 }

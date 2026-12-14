@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/course.dart';
+import '../models/course.dart';
 
 class CourseCard extends StatelessWidget {
   final Course course;
@@ -27,7 +27,9 @@ class CourseCard extends StatelessWidget {
           child: const Icon(Icons.book, color: Colors.white),
         ),
         title: Text(course.name),
-        subtitle: Text('${course.code} - ${course.instructor}\n$entriesCount entries'),
+        subtitle: Text(
+          '${course.code} - ${course.instructor}\n$entriesCount entries',
+        ),
         isThreeLine: true,
         onTap: onTap,
         trailing: Row(

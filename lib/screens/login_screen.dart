@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/routes.dart';
-import '../../core/validators.dart';
-import '../../providers/user_provider.dart';
+import '../helpers.dart';
+import '../providers/user_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -22,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     // No real authentication, we only check the input.
     context.read<UserProvider>().login(email);
-    Navigator.pushReplacementNamed(context, AppRoutes.courses);
+    Navigator.pushReplacementNamed(context, '/courses');
   }
 
   @override
@@ -38,20 +37,26 @@ class _LoginScreenState extends State<LoginScreen> {
               const Text('My Courses Notebook', style: TextStyle(fontSize: 22)),
               const SizedBox(height: 20),
               TextFormField(
-                decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.email)),
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email),
+                ),
                 keyboardType: TextInputType.emailAddress,
                 validator: validateEmail,
                 onSaved: (value) => email = value!.trim(),
               ),
               TextFormField(
-                decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock)),
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                  prefixIcon: Icon(Icons.lock),
+                ),
                 obscureText: true,
                 validator: validatePassword,
               ),
               const SizedBox(height: 20),
               ElevatedButton(onPressed: login, child: const Text('Login')),
               TextButton(
-                onPressed: () => Navigator.pushNamed(context, AppRoutes.register),
+                onPressed: () => Navigator.pushNamed(context, '/register'),
                 child: const Text('Create an account'),
               ),
             ],

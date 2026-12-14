@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../core/date_format.dart';
-import '../../core/validators.dart';
-import '../../models/entry.dart';
-import '../../models/entry_type.dart';
+import '../helpers.dart';
+import '../models/entry.dart';
 
 // Used to add a new entry or edit an old one.
 class AddEntryScreen extends StatefulWidget {
@@ -101,7 +99,12 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                 initialValue: type,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: EntryType.values
-                    .map((t) => DropdownMenuItem(value: t, child: Text(entryTypeName(t))))
+                    .map(
+                      (t) => DropdownMenuItem(
+                        value: t,
+                        child: Text(entryTypeName(t)),
+                      ),
+                    )
                     .toList(),
                 onChanged: (value) {
                   setState(() {
@@ -127,12 +130,20 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(eventDate == null ? 'No event date' : 'Event date: ${formatDate(eventDate!)}'),
+                    child: Text(
+                      eventDate == null
+                          ? 'No event date'
+                          : 'Event date: ${formatDate(eventDate!)}',
+                    ),
                   ),
-                  TextButton(onPressed: pickDate, child: const Text('Choose date')),
+                  TextButton(
+                    onPressed: pickDate,
+                    child: const Text('Choose date'),
+                  ),
                 ],
               ),
-              if (dateError != null) Text(dateError!, style: const TextStyle(color: Colors.red)),
+              if (dateError != null)
+                Text(dateError!, style: const TextStyle(color: Colors.red)),
               SwitchListTile(
                 title: const Text('Bookmark'),
                 value: bookmarked,
@@ -147,7 +158,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                 children: [
                   OutlinedButton(onPressed: reset, child: const Text('Reset')),
                   const SizedBox(width: 16),
-                  ElevatedButton(onPressed: save, child: Text(isEdit ? 'Save' : 'Add Entry')),
+                  ElevatedButton(
+                    onPressed: save,
+                    child: Text(isEdit ? 'Save' : 'Add Entry'),
+                  ),
                 ],
               ),
             ],

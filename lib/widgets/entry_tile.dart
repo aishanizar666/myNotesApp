@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/entry.dart';
-import '../../../models/entry_type.dart';
+import '../models/entry.dart';
 
 class EntryTile extends StatelessWidget {
   final Entry entry;
@@ -23,7 +22,9 @@ class EntryTile extends StatelessWidget {
         subtitle: Text(entryTypeName(entry.type)),
         onTap: onTap,
         trailing: IconButton(
-          icon: Icon(entry.isBookmarked ? Icons.bookmark : Icons.bookmark_border),
+          icon: Icon(
+            entry.isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+          ),
           onPressed: onBookmark,
         ),
       ),

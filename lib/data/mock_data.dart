@@ -1,6 +1,5 @@
 import '../models/course.dart';
 import '../models/entry.dart';
-import '../models/entry_type.dart';
 
 // Sample data for phase 1 (no database yet).
 
@@ -9,26 +8,18 @@ List<Course> mockCourses() {
     Course(
       id: 'c1',
       name: 'Mobile Application Development',
-      code: 'CS 4310',
-      instructor: 'Dr. Ahmad',
+      code: '4310',
+      instructor: 'Dr. mohammed jabary',
       description: 'Flutter and Dart',
       color: 0xFF2196F3,
     ),
     Course(
       id: 'c2',
       name: 'Object Oriented Programming',
-      code: 'CS 2210',
-      instructor: 'Dr. Lina',
+      code: '2210',
+      instructor: 'Dr. Khalid',
       description: 'Classes and inheritance in Java',
       color: 0xFF4CAF50,
-    ),
-    Course(
-      id: 'c3',
-      name: 'Database Systems',
-      code: 'CS 3320',
-      instructor: 'Eng. Khaled',
-      description: 'SQL and ER diagrams',
-      color: 0xFFFF9800,
     ),
   ];
 }
@@ -103,23 +94,6 @@ List<Entry> mockEntries() {
       content: 'What is the difference between abstract class and interface?',
       type: EntryType.generalNote,
       createdAt: now.subtract(const Duration(days: 3)),
-    ),
-    Entry(
-      id: 'e9',
-      courseId: 'c3',
-      title: 'Normalization',
-      content: '1NF, 2NF and 3NF.',
-      type: EntryType.lectureNote,
-      createdAt: now.subtract(const Duration(days: 4)),
-    ),
-    Entry(
-      id: 'e10',
-      courseId: 'c3',
-      title: 'ER diagram due',
-      content: 'Hand in the ER diagram of the project.',
-      type: EntryType.importantDate,
-      createdAt: now.subtract(const Duration(days: 12)),
-      eventDate: now.subtract(const Duration(days: 3)),
     ),
   ];
 }

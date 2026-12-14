@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/date_format.dart';
-import '../../core/widgets/app_drawer.dart';
-import '../../models/course.dart';
-import '../../models/entry.dart';
-import '../../providers/notebook_provider.dart';
-import '../entries/entry_details_screen.dart';
+import '../helpers.dart';
+import '../widgets/app_drawer.dart';
+import '../models/course.dart';
+import '../models/entry.dart';
+import '../providers/notebook_provider.dart';
+import 'entry_details_screen.dart';
 
 // Important dates from all courses, sorted by date.
 class ImportantDatesScreen extends StatefulWidget {
@@ -50,12 +50,20 @@ class _ImportantDatesScreenState extends State<ImportantDatesScreen> {
                   bool isPast = entry.eventDate!.isBefore(DateTime.now());
                   return Card(
                     child: ListTile(
-                      leading: Icon(Icons.event, color: isPast ? Colors.grey : Colors.blue),
+                      leading: Icon(
+                        Icons.event,
+                        color: isPast ? Colors.grey : Colors.blue,
+                      ),
                       title: Text(entry.title),
-                      subtitle: Text('${course?.code ?? ''} - ${formatDate(entry.eventDate!)}'),
+                      subtitle: Text(
+                        '${course?.code ?? ''} - ${formatDate(entry.eventDate!)}',
+                      ),
                       onTap: () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => EntryDetailsScreen(entryId: entry.id)),
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              EntryDetailsScreen(entryId: entry.id),
+                        ),
                       ),
                     ),
                   );

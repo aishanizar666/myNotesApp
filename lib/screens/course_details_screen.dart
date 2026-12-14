@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/course.dart';
-import '../../models/entry.dart';
-import '../../models/entry_type.dart';
-import '../../providers/notebook_provider.dart';
-import '../entries/add_entry_screen.dart';
-import '../entries/entry_details_screen.dart';
-import '../entries/widgets/entry_tile.dart';
+import '../models/course.dart';
+import '../models/entry.dart';
+import '../providers/notebook_provider.dart';
+import 'add_entry_screen.dart';
+import 'entry_details_screen.dart';
+import '../widgets/entry_tile.dart';
 
 // The notebook of one course: its entries with search and filters.
 class CourseDetailsScreen extends StatefulWidget {
@@ -27,7 +26,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   Future<void> addEntry(Course course) async {
     final entry = await Navigator.push<Entry>(
       context,
-      MaterialPageRoute(builder: (context) => AddEntryScreen(courseId: course.id)),
+      MaterialPageRoute(
+        builder: (context) => AddEntryScreen(courseId: course.id),
+      ),
     );
     if (entry == null || !mounted) return;
     await context.read<NotebookProvider>().addEntry(entry);
@@ -39,9 +40,17 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       builder: (context, notebook, child) {
         Course? course = notebook.getCourse(widget.courseId);
         if (course == null) {
-          return Scaffold(appBar: AppBar(), body: const Center(child: Text('Course not found')));
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('Course not found')),
+          );
         }
-        List<Entry> entries = notebook.searchEntries(course.id, searchText, selectedType, onlyBookmarked);
+        List<Entry> entries = notebook.searchEntries(
+          course.id,
+          searchText,
+          selectedType,
+          onlyBookmarked,
+        );
 
         return Scaffold(
           appBar: AppBar(
@@ -75,9 +84,15 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   DropdownButton<EntryType?>(
                     value: selectedType,
                     items: [
-                      const DropdownMenuItem(value: null, child: Text('All types')),
+                      const DropdownMenuItem(
+                        value: null,
+                        child: Text('All types'),
+                      ),
                       ...EntryType.values.map(
-                        (type) => DropdownMenuItem(value: type, child: Text(entryTypeName(type))),
+                        (type) => DropdownMenuItem(
+                          value: type,
+                          child: Text(entryTypeName(type)),
+                        ),
                       ),
                     ],
                     onChanged: (value) {
@@ -109,7 +124,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                             entry: entry,
                             onTap: () => Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (context) => EntryDetailsScreen(entryId: entry.id)),
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    EntryDetailsScreen(entryId: entry.id),
+                              ),
                             ),
                             onBookmark: () => notebook.toggleBookmark(entry),
                           );

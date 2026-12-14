@@ -1,14 +1,12 @@
-import '../data/mock_data.dart';
+import 'mock_data.dart';
 import '../models/course.dart';
 import '../models/entry.dart';
 
-// All data access is here. In phase 2 this class will use Supabase
-// instead of the local lists.
 class NotebookRepository {
   final List<Course> _courses = mockCourses();
   final List<Entry> _entries = mockEntries();
 
-  // Fake delay so we can see the loading state.
+  // Fake delay so we can see the loading
   Future<void> _wait() => Future.delayed(const Duration(milliseconds: 500));
 
   Future<List<Course>> getCourses() async {
