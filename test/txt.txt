@@ -1,0 +1,127 @@
+requirements of the project
+PALESTINE POLYTECHNIC UNIVERSITY
+COLLEGE OF INFORMATION TECHNOLOGY AND COMPUTER ENGINEERING
+Mobile Application Development
+Course Project
+Fall 2026
+My Courses Notebook
+1. Project overview
+Develop a mobile application using Flutter and Supabase that enables university students to maintain a
+personal digital notebook for each course. Students can record lecture notes, important dates,
+announcements, useful links and other course-related information. An integrated AI assistant allows them to
+ask questions about their stored content and summarize or organize their notes.
+The application must remain fully useful without AI. Its primary purpose is to record, organize and retrieve
+academic information, not to manage grades, exams, quizzes or academic performance.
+2. Functional requirements
+2.1 User authentication
+ Register, log in and log out using Supabase Auth.
+ Maintain the authenticated session and restrict access to the user’s own data.
+2.2 Course notebooks
+ Create, view, edit and delete course notebooks.
+ Store the course name, code, instructor, description and a notebook color or icon.
+ Display the user’s courses and open the entries belonging to a selected course.
+2.3 Notebook entries
+Use a common entry model instead of separate modules for each kind of information. Each entry belongs to
+one course.
+Entry type Example
+Lecture note Introduction to StatefulWidget
+Important date Project submission on December 10
+Announcement Next lecture will be held online
+Resource Link to Flutter documentation
+General note Questions to ask the instructor
+My Courses Notebook • 2
+2. Functional requirements (continued)
+2.4 Entry management
+ Create, read, edit and delete entries.
+ Store title, content, entry type, creation date, optional event date, bookmark status and optional image
+attachment.
+ Search by title or content; filter by type and bookmark status.
+ Display important dates across all courses in chronological order.
+ Upload and retrieve image attachments using Supabase Storage.
+3. AI assistant
+3.1 Ask your notebook
+Allow students to ask natural-language questions about a selected course or all their course notebooks.
+Answers must be grounded in the authenticated user’s stored information.
+ What did we cover in the last Flutter lecture?
+ When is the OOP project submission date?
+ What did I record about inheritance?
+ What important dates do I have next week?
+ Did the instructor announce a change to the lecture schedule?
+3.2 Summarize and organize notes
+Allow a student to select an entry and request a summary or an organized version of its content. Display the
+AI-generated result for review. Do not overwrite the original note without explicit approval.
+3.3 AI response requirements
+ Identify the source entries used in answers and allow the user to open them.
+ Acknowledge when the available notebook information is insufficient; do not invent dates or course
+details.
+ Display loading states and handle failed requests or rate limits gracefully.
+ Keep AI requests limited to relevant notebook content.
+4. Required application screens
+Login and registration; My Courses; Course Notebook; Entry Details; Add/Edit Entry; Important Dates; AI
+Assistant; Profile and logout. Students may choose their own navigation structure and visual design.
+My Courses Notebook • 3
+5. Technical requirements
+5.1 Flutter
+ Use Dart model classes, reusable StatelessWidget and StatefulWidget components, navigation, callbacks
+and appropriate state management.
+ Implement forms with validation, list rendering, search and filtering.
+ Use asynchronous programming for backend requests and provide loading, empty and error states.
+ Separate UI components from data access and AI service logic.
+5.2 Supabase
+Use Supabase Auth, PostgreSQL, Storage and Edge Functions. The following is a suggested minimum data
+model; equivalent designs are acceptable.
+Table Suggested fields
+profiles id (references auth.users), full_name, avatar_url
+courses id, user_id, name, code, instructor, description, color
+entries id, course_id, title, content, type, event_date,
+created_at, is_bookmarked, attachment_path
+Relationships: one authenticated user may own many courses; each course may contain many entries. Enable
+Row Level Security (RLS) on application tables and storage policies so that users cannot access another user’s
+records or attachments.
+5.3 AI integration architecture
+Flutter → Supabase Edge Function → LLM API → Flutter
+ Send the question and selected course scope to an Edge Function.
+ Validate the authenticated user and retrieve only authorized, relevant entries using the user’s identity and
+RLS.
+ Send the question and bounded notebook context to the LLM; return the answer and source entry
+identifiers.
+ Store LLM API keys in Edge Function secrets, never in Flutter or the source repository.
+Basic database filtering and context-based question answering are sufficient. Embeddings, vector search,
+function calling and advanced retrieval pipelines are not mandatory.
+5.4 Cost and privacy
+Use free-tier services, such as Supabase and an available free LLM API (e.g., Gemini or Groq). No student is
+required to activate paid billing. Free quotas may change; limit requests and attachments accordingly. Use
+non-sensitive sample notes for AI testing and avoid sending confidential or personal information to external
+providers.
+My Courses Notebook • 4
+6. Project phases and deliverables
+Phase 1 — Flutter application (30%)
+Build a functional application using local or mock data.
+ UI design and navigation structure; Dart model classes.
+ Course and entry management screens, reusable widgets and forms.
+ Local state management, bookmarks, search, filtering and important dates view.
+ Deliverable: working Flutter application and source code.
+Phase 2 — Supabase integration (50%)
+Replace local data with a persistent backend.
+ Database schema and relationship diagram; authentication and session handling.
+ Working CRUD operations, storage integration and RLS policies.
+ Asynchronous loading, validation and error handling.
+ Deliverable: updated source code, database schema and security policies, and working backend
+demonstration.
+Phase 3 — AI integration (20%)
+Extend the application with the notebook assistant.
+ Secure Edge Function and LLM integration; question answering and note summarization/organization.
+ Source references, user approval of edits and graceful handling of AI failures.
+ Deliverable: final source code, setup instructions, AI test cases with expected and actual results, and final
+demonstration.
+7. Testing and evaluation
+Demonstrate correct CRUD operations, session handling, search, filtering, bookmarks, attachments and
+important dates. Test at least two accounts to verify data isolation. For AI, test known answers, missing
+information, course scope, source references, summarization, and service failure. Use sample data with
+verifiable expected results.
+8. Optional enhancements
+Rich-text editor, calendar notifications, voice notes and transcription, AI extraction of important dates,
+semantic search, PDF attachments and analysis, or persistent AI conversation history. These are optional and
+must not replace the core requirements.
+Out of scope: grade/GPA tracking, exam and quiz management, attendance, study plans, task management,
+instructor dashboards, collaboration, and university system integration.
