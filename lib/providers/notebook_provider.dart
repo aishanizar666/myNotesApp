@@ -1,14 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
-import '../models/note_image.dart';
-
-import 'package:flutter/material.dart';
-
+import '../data/notebook_repository.dart';
 import '../models/course.dart';
 import '../models/entry.dart';
-import '../data/notebook_repository.dart';
+import '../models/note_image.dart';
 
 class NotebookProvider extends ChangeNotifier {
   final NotebookRepository repository;
@@ -62,22 +60,16 @@ class NotebookProvider extends ChangeNotifier {
     EntryType? type,
     bool onlyBookmarked,
   ) {
-    List<Entry> result = entriesOfCourse(courseId);
-    if (text.isNotEmpty) {
-      String q = text.toLowerCase();
-      result = result
-          .where(
-            (e) =>
-                e.title.toLowerCase().contains(q) ||
-                e.content.toLowerCase().contains(q),
-          )
-          .toList();
-    }
-    if (type != null) {
-      result = result.where((e) => e.type == type).toList();
-    }
-    if (onlyBookmarked) {
-      result = result.where((e) => e.isBookmarked).toList();
+    final result = <Entry>[];
+    final query = text.toLowerCase();
+
+    for (final entry in entriesOfCourse(courseId)) {
+      if (type != null && entry.type != type) continue;
+      if (onlyBookmarked && !entry.isBookmarked) continue;
+
+      final inTitle = entry.title.toLowerCase().contains(query);
+      final inContent = entry.content.toLowerCase().contains(query);
+      if (inTitle || inContent) result.add(entry);
     }
     result.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return result;
@@ -105,10 +97,11 @@ class NotebookProvider extends ChangeNotifier {
   }
 
   Future<void> deleteCourse(String courseId) async {
-    final paths = entriesOfCourse(courseId)
-        .map((e) => e.attachmentPath)
-        .whereType<String>()
-        .toList();
+    final paths = <String>[];
+    for (final entry in entriesOfCourse(courseId)) {
+      final path = entry.attachmentPath;
+      if (path != null) paths.add(path);
+    }
     await repository.deleteCourse(courseId);
     await _cleanImages(paths);
     if (_disposed) return;
@@ -132,21 +125,24 @@ class NotebookProvider extends ChangeNotifier {
 
   Future<void> saveEntry(Entry entry, NoteImage? image) async {
     final previous = getEntry(entry.id)?.attachmentPath;
-    final uploaded = image == null
-        ? null
-        : await repository.uploadImage(entry.courseId, image);
-    final value = uploaded == null ? entry : entry.withAttachment(uploaded);
+    String? uploaded;
+    if (image != null) {
+      uploaded = await repository.uploadImage(entry.courseId, image);
+      entry = entry.withAttachment(uploaded);
+    }
+
+    // Keep the old image until the note is saved successfully.
     try {
-      if (value.id.isEmpty) {
-        await addEntry(value);
+      if (entry.id.isEmpty) {
+        await addEntry(entry);
       } else {
-        await updateEntry(value);
+        await updateEntry(entry);
       }
     } on PostgrestException {
       if (uploaded != null) await _cleanImages([uploaded]);
       rethrow;
     }
-    if (previous != null && previous != value.attachmentPath) {
+    if (previous != null && previous != entry.attachmentPath) {
       await _cleanImages([previous]);
     }
   }
@@ -191,11 +187,5 @@ class NotebookProvider extends ChangeNotifier {
       _pendingBookmarks.remove(entry.id);
       if (!_disposed) notifyListeners();
     }
-  }
-
-  void clear() {
-    courses = [];
-    entries = [];
-    loaded = false;
   }
 }

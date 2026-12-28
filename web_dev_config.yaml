@@ -1,0 +1,4 @@
+# Keep the same browser storage origin between Flutter web runs.
+server:
+  host: localhost
+  port: 7357

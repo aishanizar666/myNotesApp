@@ -111,6 +111,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                       );
                     }
                     return ListView.builder(
+                      padding: const EdgeInsets.only(top: 8, bottom: 88),
                       itemCount: notebook.courses.length,
                       itemBuilder: (context, index) {
                         Course course = notebook.courses[index];

@@ -53,6 +53,7 @@ class _ImportantDatesScreenState extends State<ImportantDatesScreen> {
                 return const Center(child: Text('No important dates'));
               }
               return ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 itemCount: dates.length,
                 itemBuilder: (context, index) {
                   Entry entry = dates[index];
@@ -64,7 +65,9 @@ class _ImportantDatesScreenState extends State<ImportantDatesScreen> {
                     child: ListTile(
                       leading: Icon(
                         Icons.event,
-                        color: isPast ? Colors.grey : Colors.blue,
+                        color: isPast
+                            ? Colors.grey
+                            : Theme.of(context).colorScheme.primary,
                       ),
                       title: Text(entry.title),
                       subtitle: Text(

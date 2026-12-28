@@ -6,6 +6,7 @@ import '../models/entry.dart';
 import '../providers/notebook_provider.dart';
 import 'add_entry_screen.dart';
 import 'entry_details_screen.dart';
+import 'ai_screen.dart';
 import '../widgets/entry_tile.dart';
 
 // The notebook of one course: its entries with search and filters.
@@ -52,8 +53,27 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text(course.name),
-            backgroundColor: Color(course.color),
+            title: Row(
+              children: [
+                CircleAvatar(radius: 7, backgroundColor: Color(course.color)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(course.name, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Ask about this course',
+                icon: const Icon(Icons.auto_awesome),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => AiScreen(courseId: course.id),
+                  ),
+                ),
+              ),
+            ],
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: () => addEntry(course),
@@ -62,7 +82,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           body: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                 child: TextField(
                   decoration: const InputDecoration(
                     labelText: 'Search',
@@ -78,28 +98,31 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               ),
               Row(
                 children: [
-                  const SizedBox(width: 8),
-                  DropdownButton<EntryType?>(
-                    value: selectedType,
-                    items: [
-                      const DropdownMenuItem(
-                        value: null,
-                        child: Text('All types'),
-                      ),
-                      ...EntryType.values.map(
-                        (type) => DropdownMenuItem(
-                          value: type,
-                          child: Text(entryTypeName(type)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: DropdownButton<EntryType?>(
+                      isExpanded: true,
+                      value: selectedType,
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('All types'),
                         ),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        selectedType = value;
-                      });
-                    },
+                        ...EntryType.values.map(
+                          (type) => DropdownMenuItem(
+                            value: type,
+                            child: Text(entryTypeName(type)),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          selectedType = value;
+                        });
+                      },
+                    ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 12),
                   const Text('Bookmarked'),
                   Checkbox(
                     value: onlyBookmarked,
@@ -115,6 +138,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                 child: entries.isEmpty
                     ? const Center(child: Text('No entries'))
                     : ListView.builder(
+                        padding: const EdgeInsets.only(top: 6, bottom: 88),
                         itemCount: entries.length,
                         itemBuilder: (context, index) {
                           Entry entry = entries[index];

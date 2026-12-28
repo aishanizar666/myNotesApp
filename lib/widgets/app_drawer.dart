@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/user_provider.dart';
+import '../screens/ai_screen.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -17,7 +18,6 @@ class AppDrawer extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // هذاااا شنووووو
           Consumer<UserProvider>(
             builder: (context, user, child) {
               return UserAccountsDrawerHeader(
@@ -38,6 +38,17 @@ class AppDrawer extends StatelessWidget {
             leading: const Icon(Icons.event),
             title: const Text('Important Dates'),
             onTap: () => openPage(context, '/important-dates'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome),
+            title: const Text('AI Assistant'),
+            onTap: () {
+              final navigator = Navigator.of(context);
+              navigator.pop();
+              navigator.push(
+                MaterialPageRoute(builder: (_) => const AiScreen()),
+              );
+            },
           ),
           ListTile(
             leading: const Icon(Icons.person),

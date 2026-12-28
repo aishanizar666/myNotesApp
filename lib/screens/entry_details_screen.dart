@@ -1,14 +1,14 @@
-import '../widgets/attachment_preview.dart';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/attachment_preview.dart';
 import '../widgets/entry_tile.dart';
 import '../helpers.dart';
 import '../models/course.dart';
 import '../models/entry.dart';
 import '../providers/notebook_provider.dart';
 import 'add_entry_screen.dart';
+import 'ai_screen.dart';
 
 class EntryDetailsScreen extends StatelessWidget {
   final String entryId;
@@ -27,6 +27,28 @@ class EntryDetailsScreen extends StatelessWidget {
 
   void deleteEntry(BuildContext context, Entry entry) {
     bool deleting = false;
+    Future<void> confirmDelete(
+      BuildContext dialog,
+      StateSetter setDialogState,
+    ) async {
+      setDialogState(() => deleting = true);
+      try {
+        await context.read<NotebookProvider>().deleteEntry(entry.id);
+      } catch (_) {
+        if (dialog.mounted) Navigator.pop(dialog);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not delete entry. Please try again.'),
+            ),
+          );
+        }
+        return;
+      }
+      if (dialog.mounted) Navigator.pop(dialog);
+      if (context.mounted) Navigator.pop(context);
+    }
+
     showDialog(
       barrierDismissible: false,
       context: context,
@@ -44,30 +66,7 @@ class EntryDetailsScreen extends StatelessWidget {
               TextButton(
                 onPressed: deleting
                     ? null
-                    : () async {
-                        setDialogState(() => deleting = true);
-                        try {
-                          await context.read<NotebookProvider>().deleteEntry(
-                            entry.id,
-                          );
-                          if (dialogContext.mounted) {
-                            Navigator.pop(dialogContext);
-                          }
-                          if (context.mounted) Navigator.pop(context);
-                        } catch (_) {
-                          if (dialogContext.mounted) {
-                            Navigator.pop(dialogContext);
-                          }
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Could not delete entry. Please try again.',
-                              ),
-                            ),
-                          );
-                        }
-                      },
+                    : () => confirmDelete(dialogContext, setDialogState),
                 child: deleting
                     ? const CircularProgressIndicator()
                     : const Text('Delete'),
@@ -112,7 +111,7 @@ class EntryDetailsScreen extends StatelessWidget {
             ],
           ),
           body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -130,7 +129,29 @@ class EntryDetailsScreen extends StatelessWidget {
                 if (entry.eventDate != null)
                   Text('Event date: ${formatEventDate(entry.eventDate!)}'),
                 const Divider(height: 32),
-                Text(entry.content, style: const TextStyle(fontSize: 16)),
+                Text(
+                  entry.content,
+                  style: const TextStyle(fontSize: 16, height: 1.5),
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final action in ['summarize', 'organize'])
+                      TextButton.icon(
+                        icon: const Icon(Icons.auto_awesome),
+                        label: Text(
+                          action == 'summarize' ? 'Summarize' : 'Organize',
+                        ),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                AiScreen(entry: entry, action: action),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 if (entry.attachmentPath != null) ...[
                   const SizedBox(height: 16),
                   AttachmentPreview(entry.attachmentPath!),

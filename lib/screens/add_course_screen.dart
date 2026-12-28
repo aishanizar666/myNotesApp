@@ -83,10 +83,12 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
       body: AbsorbPointer(
         absorbing: saving,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Form(
             key: formKey,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
               children: [
                 TextFormField(
                   initialValue: widget.course?.name,
@@ -139,11 +141,13 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
                   },
                   validator: (value) => value == null ? 'Choose a color' : null,
                 ),
-                const SizedBox(height: 20),
                 ElevatedButton(
                   onPressed: saving ? null : save,
                   child: saving
-                      ? const CircularProgressIndicator()
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : Text(isEdit ? 'Save' : 'Add Course'),
                 ),
               ],

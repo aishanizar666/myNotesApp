@@ -16,7 +16,13 @@ class AddEntryScreen extends StatefulWidget {
   final String courseId;
   final Entry? entry;
 
-  const AddEntryScreen({super.key, required this.courseId, this.entry});
+  final String? draft;
+  const AddEntryScreen({
+    super.key,
+    required this.courseId,
+    this.entry,
+    this.draft,
+  });
 
   @override
   State<AddEntryScreen> createState() => _AddEntryScreenState();
@@ -147,7 +153,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       body: AbsorbPointer(
         absorbing: saving,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Form(
             key: formKey,
             child: Column(
@@ -172,14 +178,16 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                   },
                   validator: (value) => value == null ? 'Select a type' : null,
                 ),
+                const SizedBox(height: 16),
                 TextFormField(
                   initialValue: widget.entry?.title,
                   decoration: const InputDecoration(labelText: 'Title'),
                   validator: requiredText,
                   onSaved: (value) => title = value!.trim(),
                 ),
+                const SizedBox(height: 16),
                 TextFormField(
-                  initialValue: widget.entry?.content,
+                  initialValue: widget.draft ?? widget.entry?.content,
                   decoration: const InputDecoration(labelText: 'Content'),
                   maxLines: 5,
                   validator: requiredText,
@@ -208,7 +216,12 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                   ],
                 ),
                 if (dateError != null)
-                  Text(dateError!, style: const TextStyle(color: Colors.red)),
+                  Text(
+                    dateError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 if (image != null)
                   Image.memory(
                     image!.bytes,
@@ -243,7 +256,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                       ),
                   ],
                 ),
-                const Text('JPEG, PNG or WebP · Up to 5 MB'),
+                Text(
+                  'JPEG, PNG or WebP · Up to 5 MB',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 SwitchListTile(
                   title: const Text('Bookmark'),
                   value: bookmarked,
@@ -261,11 +277,18 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                       child: const Text('Reset'),
                     ),
                     const SizedBox(width: 16),
-                    ElevatedButton(
-                      onPressed: saving ? null : save,
-                      child: saving
-                          ? const CircularProgressIndicator()
-                          : Text(isEdit ? 'Save' : 'Add Entry'),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: saving ? null : save,
+                        child: saving
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(isEdit ? 'Save' : 'Add Entry'),
+                      ),
                     ),
                   ],
                 ),

@@ -70,6 +70,12 @@ class TestRepository extends NotebookRepository {
 
 class TestUserProvider extends UserProvider {
   @override
+  Future<void> logout() async {
+    userId = null;
+    notifyListeners();
+  }
+
+  @override
   Future<void> login(String email, String password) async {
     if (email == 'sara@example.com' && password == '123456') {
       userId = 'test';
@@ -87,6 +93,25 @@ Widget buildApp() {
 }
 
 void main() {
+  testWidgets(
+    'an existing session opens courses and sign-out returns to login',
+    (tester) async {
+      final user = TestUserProvider()..userId = 'existing';
+      await tester.pumpWidget(
+        ChangeNotifierProvider<UserProvider>.value(
+          value: user,
+          child: MyApp(repository: TestRepository()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('My Courses'), findsOneWidget);
+      await user.logout();
+      await tester.pumpAndSettle();
+      expect(find.text('Create an account'), findsOneWidget);
+      expect(find.text('My Courses'), findsNothing);
+    },
+  );
+
   test(
     'course CRUD uses saved ID and preserves data on failed delete',
     () async {
@@ -258,8 +283,28 @@ void main() {
     }
   });
 
+  testWidgets('open registration, check passwords and return to login', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildApp());
+    await tester.tap(find.text('Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNWidgets(4));
+    await tester.enterText(find.byType(TextFormField).at(2), '123456');
+    await tester.enterText(find.byType(TextFormField).at(3), '123457');
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+    final back = find.text('Already have an account? Log in');
+    await tester.ensureVisible(back);
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ElevatedButton, 'Login'), findsOneWidget);
+  });
+
   testWidgets('empty login shows errors', (tester) async {
     await tester.pumpWidget(buildApp());
+    expect(find.text('Create an account'), findsOneWidget);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
     await tester.pump();
     expect(find.text('Enter a valid email'), findsOneWidget);

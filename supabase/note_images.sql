@@ -22,7 +22,7 @@ with check (
   and (storage.foldername(name))[1] = (select auth.uid())::text
   and exists (
     select 1 from public.courses c
-    where c.id::text = (storage.foldername(name))[2]
+    where c.id::text = (storage.foldername(storage.objects.name))[2]
       and c.user_id = (select auth.uid())
   )
 );
