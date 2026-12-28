@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../providers/notebook_provider.dart';
 import '../providers/user_provider.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
   void openPage(BuildContext context, String route) {
-    Navigator.pop(context); // close the drawer
+    Navigator.pop(context);
     Navigator.pushReplacementNamed(context, route);
   }
 
@@ -18,6 +17,7 @@ class AppDrawer extends StatelessWidget {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
+          // هذاااا شنووووو
           Consumer<UserProvider>(
             builder: (context, user, child) {
               return UserAccountsDrawerHeader(
@@ -56,8 +56,13 @@ class AppDrawer extends StatelessWidget {
   }
 }
 
-void logout(BuildContext context) {
-  context.read<UserProvider>().logout();
-  context.read<NotebookProvider>().clear();
-  Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+Future<void> logout(BuildContext context) async {
+  try {
+    await context.read<UserProvider>().logout();
+  } catch (_) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not log out. Please try again.')),
+    );
+  }
 }

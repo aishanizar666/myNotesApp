@@ -18,22 +18,27 @@ class ProfileScreen extends StatelessWidget {
       drawer: const AppDrawer(),
       body: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            const CircleAvatar(radius: 40, child: Icon(Icons.person, size: 40)),
-            const SizedBox(height: 16),
-            Text(user.name, style: const TextStyle(fontSize: 20)),
-            Text(user.email),
-            const SizedBox(height: 16),
-            Text('Courses: ${notebook.courses.length}'),
-            Text('Entries: ${notebook.entries.length}'),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: () => logout(context),
-              icon: const Icon(Icons.logout),
-              label: const Text('Logout'),
-            ),
-          ],
+        child: Center(
+          child: Column(
+            children: [
+              const CircleAvatar(
+                radius: 40,
+                child: Icon(Icons.person, size: 40),
+              ),
+              const SizedBox(height: 16),
+              Text(user.name, style: const TextStyle(fontSize: 20)),
+              Text(user.email),
+              const SizedBox(height: 16),
+              Text('Courses: ${notebook.courses.length}'),
+              Text('Notes: ${notebook.entries.length}'),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: () => logout(context),
+                icon: const Icon(Icons.logout),
+                label: const Text('Logout'),
+              ),
+            ],
+          ),
         ),
       ),
     );

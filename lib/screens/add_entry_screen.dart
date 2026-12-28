@@ -1,5 +1,13 @@
+import 'package:image_picker/image_picker.dart';
+
+import '../models/note_image.dart';
+import '../widgets/attachment_preview.dart';
+
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
+import '../providers/notebook_provider.dart';
 import '../helpers.dart';
 import '../models/entry.dart';
 
@@ -37,10 +45,10 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     DateTime? picked = await showDatePicker(
       context: context,
       initialDate: eventDate ?? DateTime.now(),
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
+      firstDate: DateTime(1),
+      lastDate: DateTime(9999, 12, 31),
     );
-    if (picked != null) {
+    if (mounted && picked != null) {
       setState(() {
         eventDate = picked;
         dateError = null;
@@ -48,7 +56,37 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     }
   }
 
-  void save() {
+  NoteImage? image;
+  bool removed = false;
+  bool saving = false;
+  String? get existingPath => removed ? null : widget.entry?.attachmentPath;
+
+  Future<void> pickImage() async {
+    setState(() => saving = true);
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        requestFullMetadata: false,
+      );
+      if (file == null) return;
+      if (await file.length() > NoteImage.maxBytes) {
+        throw const FormatException('Choose an image up to 5 MB.');
+      }
+      final picked = NoteImage(await file.readAsBytes());
+      if (mounted) setState(() => image = picked);
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is FormatException
+          ? e.message
+          : 'Could not open image.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> save() async {
     bool valid = formKey.currentState!.validate();
 
     // An important date must have an event date.
@@ -62,7 +100,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
 
     formKey.currentState!.save();
     Entry entry = Entry(
-      id: widget.entry?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      id: widget.entry?.id ?? '',
       courseId: widget.courseId,
       title: title,
       content: content,
@@ -70,12 +108,30 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       createdAt: widget.entry?.createdAt ?? DateTime.now(),
       eventDate: eventDate,
       isBookmarked: bookmarked,
+      attachmentPath: existingPath,
     );
-    Navigator.pop(context, entry);
+    final notebook = context.read<NotebookProvider>();
+    setState(() => saving = true);
+    try {
+      await notebook.saveEntry(entry, image);
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save entry. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
   void reset() {
     formKey.currentState!.reset();
+    image = null;
+    removed = false;
+    type = widget.entry?.type ?? EntryType.lectureNote;
     setState(() {
       eventDate = widget.entry?.eventDate;
       bookmarked = widget.entry?.isBookmarked ?? false;
@@ -88,83 +144,133 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     bool isEdit = widget.entry != null;
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Entry' : 'Add Entry')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DropdownButtonFormField<EntryType>(
-                initialValue: type,
-                decoration: const InputDecoration(labelText: 'Type'),
-                items: EntryType.values
-                    .map(
-                      (t) => DropdownMenuItem(
-                        value: t,
-                        child: Text(entryTypeName(t)),
+      body: AbsorbPointer(
+        absorbing: saving,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<EntryType>(
+                  initialValue: type,
+                  decoration: const InputDecoration(labelText: 'Type'),
+                  items: EntryType.values
+                      .map(
+                        (t) => DropdownMenuItem(
+                          value: t,
+                          child: Text(entryTypeName(t)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      type = value!;
+                      dateError = null;
+                    });
+                  },
+                  validator: (value) => value == null ? 'Select a type' : null,
+                ),
+                TextFormField(
+                  initialValue: widget.entry?.title,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                  validator: requiredText,
+                  onSaved: (value) => title = value!.trim(),
+                ),
+                TextFormField(
+                  initialValue: widget.entry?.content,
+                  decoration: const InputDecoration(labelText: 'Content'),
+                  maxLines: 5,
+                  validator: requiredText,
+                  onSaved: (value) => content = value!.trim(),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        eventDate == null
+                            ? 'No event date'
+                            : 'Event date: ${formatEventDate(eventDate!)}',
                       ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    type = value!;
-                  });
-                },
-                validator: (value) => value == null ? 'Select a type' : null,
-              ),
-              TextFormField(
-                initialValue: widget.entry?.title,
-                decoration: const InputDecoration(labelText: 'Title'),
-                validator: requiredText,
-                onSaved: (value) => title = value!.trim(),
-              ),
-              TextFormField(
-                initialValue: widget.entry?.content,
-                decoration: const InputDecoration(labelText: 'Content'),
-                maxLines: 5,
-                validator: requiredText,
-                onSaved: (value) => content = value!.trim(),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      eventDate == null
-                          ? 'No event date'
-                          : 'Event date: ${formatDate(eventDate!)}',
                     ),
+                    if (eventDate != null)
+                      IconButton(
+                        tooltip: 'Clear date',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () => setState(() => eventDate = null),
+                      ),
+                    TextButton(
+                      onPressed: pickDate,
+                      child: const Text('Choose date'),
+                    ),
+                  ],
+                ),
+                if (dateError != null)
+                  Text(dateError!, style: const TextStyle(color: Colors.red)),
+                if (image != null)
+                  Image.memory(
+                    image!.bytes,
+                    height: 180,
+                    cacheWidth: 800,
+                    errorBuilder: (_, _, _) => const Text('Invalid image'),
+                  )
+                else if (existingPath != null)
+                  SizedBox(
+                    height: 180,
+                    child: AttachmentPreview(existingPath!),
                   ),
-                  TextButton(
-                    onPressed: pickDate,
-                    child: const Text('Choose date'),
-                  ),
-                ],
-              ),
-              if (dateError != null)
-                Text(dateError!, style: const TextStyle(color: Colors.red)),
-              SwitchListTile(
-                title: const Text('Bookmark'),
-                value: bookmarked,
-                onChanged: (value) {
-                  setState(() {
-                    bookmarked = value;
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  OutlinedButton(onPressed: reset, child: const Text('Reset')),
-                  const SizedBox(width: 16),
-                  ElevatedButton(
-                    onPressed: save,
-                    child: Text(isEdit ? 'Save' : 'Add Entry'),
-                  ),
-                ],
-              ),
-            ],
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: pickImage,
+                      icon: const Icon(Icons.image_outlined),
+                      label: Text(
+                        image != null || existingPath != null
+                            ? 'Replace image'
+                            : 'Attach image',
+                      ),
+                    ),
+                    if (image != null || existingPath != null)
+                      IconButton(
+                        tooltip: 'Remove image',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => setState(() {
+                          image = null;
+                          removed = true;
+                        }),
+                      ),
+                  ],
+                ),
+                const Text('JPEG, PNG or WebP · Up to 5 MB'),
+                SwitchListTile(
+                  title: const Text('Bookmark'),
+                  value: bookmarked,
+                  onChanged: (value) {
+                    setState(() {
+                      bookmarked = value;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    OutlinedButton(
+                      onPressed: reset,
+                      child: const Text('Reset'),
+                    ),
+                    const SizedBox(width: 16),
+                    ElevatedButton(
+                      onPressed: saving ? null : save,
+                      child: saving
+                          ? const CircularProgressIndicator()
+                          : Text(isEdit ? 'Save' : 'Add Entry'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -125,3 +125,5 @@ semantic search, PDF attachments and analysis, or persistent AI conversation his
 must not replace the core requirements.
 Out of scope: grade/GPA tracking, exam and quiz management, attendance, study plans, task management,
 instructor dashboards, collaboration, and university system integration.
+ 
+ entry tile -> why three is no onDelete 

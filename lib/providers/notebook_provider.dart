@@ -1,12 +1,26 @@
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+import '../models/note_image.dart';
+
 import 'package:flutter/material.dart';
 
 import '../models/course.dart';
 import '../models/entry.dart';
 import '../data/notebook_repository.dart';
 
-// we use ai and youtube to use providers
 class NotebookProvider extends ChangeNotifier {
-  final NotebookRepository repository = NotebookRepository();
+  final NotebookRepository repository;
+  NotebookProvider({NotebookRepository? repository})
+    : repository = repository ?? NotebookRepository();
+
+  bool _disposed = false;
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   List<Course> courses = [];
   List<Entry> entries = [];
@@ -14,8 +28,12 @@ class NotebookProvider extends ChangeNotifier {
 
   Future<void> loadData() async {
     if (loaded) return;
-    courses = await repository.getCourses();
-    entries = await repository.getEntries();
+    final savedCourses = await repository.getCourses();
+    if (_disposed) return;
+    final savedEntries = await repository.getEntries();
+    courses = savedCourses;
+    entries = savedEntries;
+    if (_disposed) return;
     loaded = true;
     notifyListeners();
   }
@@ -72,48 +90,107 @@ class NotebookProvider extends ChangeNotifier {
   }
 
   Future<void> addCourse(Course course) async {
-    await repository.addCourse(course);
-    courses.add(course);
+    final saved = await repository.addCourse(course);
+    if (_disposed) return;
+    courses.add(saved);
     notifyListeners();
   }
 
   Future<void> updateCourse(Course course) async {
-    await repository.updateCourse(course);
+    final saved = await repository.updateCourse(course);
+    if (_disposed) return;
     int index = courses.indexWhere((c) => c.id == course.id);
-    courses[index] = course;
+    courses[index] = saved;
     notifyListeners();
   }
 
   Future<void> deleteCourse(String courseId) async {
+    final paths = entriesOfCourse(courseId)
+        .map((e) => e.attachmentPath)
+        .whereType<String>()
+        .toList();
     await repository.deleteCourse(courseId);
+    await _cleanImages(paths);
+    if (_disposed) return;
     courses.removeWhere((c) => c.id == courseId);
     entries.removeWhere((e) => e.courseId == courseId);
     notifyListeners();
   }
 
+  Future<Uint8List> downloadImage(String path) =>
+      repository.downloadImage(path);
+
+  Future<void> _cleanImages(List<String> paths) async {
+    if (paths.isEmpty) return;
+    try {
+      await repository.removeImages(paths);
+    } catch (error) {
+      // The database change already succeeded. Don't retry the note write.
+      debugPrint('Image cleanup failed: ${error.runtimeType}');
+    }
+  }
+
+  Future<void> saveEntry(Entry entry, NoteImage? image) async {
+    final previous = getEntry(entry.id)?.attachmentPath;
+    final uploaded = image == null
+        ? null
+        : await repository.uploadImage(entry.courseId, image);
+    final value = uploaded == null ? entry : entry.withAttachment(uploaded);
+    try {
+      if (value.id.isEmpty) {
+        await addEntry(value);
+      } else {
+        await updateEntry(value);
+      }
+    } on PostgrestException {
+      if (uploaded != null) await _cleanImages([uploaded]);
+      rethrow;
+    }
+    if (previous != null && previous != value.attachmentPath) {
+      await _cleanImages([previous]);
+    }
+  }
+
   Future<void> addEntry(Entry entry) async {
-    await repository.addEntry(entry);
-    entries.add(entry);
+    final saved = await repository.addEntry(entry);
+    if (_disposed || getCourse(saved.courseId) == null) return;
+    entries.add(saved);
+    notifyListeners();
+  }
+
+  void _replaceEntry(Entry saved) {
+    if (_disposed) return;
+    final index = entries.indexWhere((e) => e.id == saved.id);
+    if (index == -1) return;
+    entries[index] = saved;
     notifyListeners();
   }
 
   Future<void> updateEntry(Entry entry) async {
-    await repository.updateEntry(entry);
-    int index = entries.indexWhere((e) => e.id == entry.id);
-    entries[index] = entry;
-    notifyListeners();
+    _replaceEntry(await repository.updateEntry(entry));
   }
 
   Future<void> deleteEntry(String entryId) async {
+    final path = getEntry(entryId)?.attachmentPath;
     await repository.deleteEntry(entryId);
+    if (path != null) await _cleanImages([path]);
+    if (_disposed) return;
     entries.removeWhere((e) => e.id == entryId);
     notifyListeners();
   }
 
+  final Set<String> _pendingBookmarks = {};
+  bool savingBookmark(String id) => _pendingBookmarks.contains(id);
+
   Future<void> toggleBookmark(Entry entry) async {
-    entry.isBookmarked = !entry.isBookmarked;
+    if (!_pendingBookmarks.add(entry.id)) return;
     notifyListeners();
-    await repository.updateEntry(entry);
+    try {
+      _replaceEntry(await repository.toggleBookmark(entry));
+    } finally {
+      _pendingBookmarks.remove(entry.id);
+      if (!_disposed) notifyListeners();
+    }
   }
 
   void clear() {

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
+import '../providers/notebook_provider.dart';
 import '../helpers.dart';
 import '../models/course.dart';
 
@@ -37,19 +40,39 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
     }
   }
 
-  void save() {
+  bool saving = false;
+
+  Future<void> save() async {
     if (!formKey.currentState!.validate()) return;
     formKey.currentState!.save();
 
     Course course = Course(
-      id: widget.course?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      id: widget.course?.id ?? '',
       name: name,
       code: code,
       instructor: instructor,
       description: description,
       color: color,
     );
-    Navigator.pop(context, course);
+    final notebook = context.read<NotebookProvider>();
+    setState(() => saving = true);
+    try {
+      if (widget.course == null) {
+        await notebook.addCourse(course);
+      } else {
+        await notebook.updateCourse(course);
+      }
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save course. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
   @override
@@ -57,69 +80,74 @@ class _AddCourseScreenState extends State<AddCourseScreen> {
     bool isEdit = widget.course != null;
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Course' : 'Add Course')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: formKey,
-          child: Column(
-            children: [
-              TextFormField(
-                initialValue: widget.course?.name,
-                decoration: const InputDecoration(labelText: 'Course name'),
-                validator: requiredText,
-                onSaved: (value) => name = value!.trim(),
-              ),
-              TextFormField(
-                initialValue: widget.course?.code,
-                decoration: const InputDecoration(labelText: 'Course code'),
-                validator: requiredText,
-                onSaved: (value) => code = value!.trim(),
-              ),
-              TextFormField(
-                initialValue: widget.course?.instructor,
-                decoration: const InputDecoration(labelText: 'Instructor'),
-                validator: requiredText,
-                onSaved: (value) => instructor = value!.trim(),
-              ),
-              TextFormField(
-                initialValue: widget.course?.description,
-                decoration: const InputDecoration(labelText: 'Description'),
-                maxLines: 3,
-                onSaved: (value) => description = value?.trim() ?? '',
-              ),
-              DropdownButtonFormField<int>(
-                initialValue: colors.containsValue(color) ? color : null,
-                decoration: const InputDecoration(labelText: 'Color'),
-                items: colors.keys
-                    .map(
-                      (colorName) => DropdownMenuItem(
-                        value: colors[colorName],
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 8,
-                              backgroundColor: Color(colors[colorName]!),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(colorName),
-                          ],
+      body: AbsorbPointer(
+        absorbing: saving,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: formKey,
+            child: Column(
+              children: [
+                TextFormField(
+                  initialValue: widget.course?.name,
+                  decoration: const InputDecoration(labelText: 'Course name'),
+                  validator: requiredText,
+                  onSaved: (value) => name = value!.trim(),
+                ),
+                TextFormField(
+                  initialValue: widget.course?.code,
+                  decoration: const InputDecoration(labelText: 'Course code'),
+                  validator: requiredText,
+                  onSaved: (value) => code = value!.trim(),
+                ),
+                TextFormField(
+                  initialValue: widget.course?.instructor,
+                  decoration: const InputDecoration(labelText: 'Instructor'),
+                  validator: requiredText,
+                  onSaved: (value) => instructor = value!.trim(),
+                ),
+                TextFormField(
+                  initialValue: widget.course?.description,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                  maxLines: 3,
+                  onSaved: (value) => description = value?.trim() ?? '',
+                ),
+                DropdownButtonFormField<int>(
+                  initialValue: colors.containsValue(color) ? color : null,
+                  decoration: const InputDecoration(labelText: 'Color'),
+                  items: colors.keys
+                      .map(
+                        (colorName) => DropdownMenuItem(
+                          value: colors[colorName],
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 8,
+                                backgroundColor: Color(colors[colorName]!),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(colorName),
+                            ],
+                          ),
                         ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  setState(() {
-                    color = value!;
-                  });
-                },
-                validator: (value) => value == null ? 'Choose a color' : null,
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: save,
-                child: Text(isEdit ? 'Save' : 'Add Course'),
-              ),
-            ],
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    setState(() {
+                      color = value!;
+                    });
+                  },
+                  validator: (value) => value == null ? 'Choose a color' : null,
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: saving ? null : save,
+                  child: saving
+                      ? const CircularProgressIndicator()
+                      : Text(isEdit ? 'Save' : 'Add Course'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

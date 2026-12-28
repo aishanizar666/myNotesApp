@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../helpers.dart';
 import '../providers/user_provider.dart';
 
@@ -15,13 +17,24 @@ class _LoginScreenState extends State<LoginScreen> {
   final formKey = GlobalKey<FormState>();
   String email = '';
 
-  void login() {
+  bool loading = false;
+  String password = '';
+  Future<void> login() async {
     if (!formKey.currentState!.validate()) return;
     formKey.currentState!.save();
-
-    // No real authentication, we only check the input.
-    context.read<UserProvider>().login(email);
-    Navigator.pushReplacementNamed(context, '/courses');
+    setState(() => loading = true);
+    try {
+      await context.read<UserProvider>().login(email, password);
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is AuthException
+          ? e.message
+          : 'Could not connect. Please try again.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override
@@ -52,11 +65,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 obscureText: true,
                 validator: validatePassword,
+                onSaved: (value) => password = value!,
               ),
               const SizedBox(height: 20),
-              ElevatedButton(onPressed: login, child: const Text('Login')),
+              ElevatedButton(
+                onPressed: loading ? null : login,
+                child: loading
+                    ? const CircularProgressIndicator()
+                    : const Text('Login'),
+              ),
               TextButton(
-                onPressed: () => Navigator.pushNamed(context, '/register'),
+                onPressed: loading
+                    ? null
+                    : () => Navigator.pushNamed(context, '/register'),
                 child: const Text('Create an account'),
               ),
             ],

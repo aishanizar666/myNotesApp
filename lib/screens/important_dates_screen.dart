@@ -36,6 +36,16 @@ class _ImportantDatesScreenState extends State<ImportantDatesScreen> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
+          if (snapshot.hasError) {
+            return Center(
+              child: TextButton(
+                onPressed: () => setState(() {
+                  loadFuture = context.read<NotebookProvider>().loadData();
+                }),
+                child: const Text('Could not load dates. Retry'),
+              ),
+            );
+          }
           return Consumer<NotebookProvider>(
             builder: (context, notebook, child) {
               List<Entry> dates = notebook.importantDates();
@@ -47,7 +57,9 @@ class _ImportantDatesScreenState extends State<ImportantDatesScreen> {
                 itemBuilder: (context, index) {
                   Entry entry = dates[index];
                   Course? course = notebook.getCourse(entry.courseId);
-                  bool isPast = entry.eventDate!.isBefore(DateTime.now());
+                  bool isPast = entry.eventDate!.isBefore(
+                    DateUtils.dateOnly(DateTime.now()),
+                  );
                   return Card(
                     child: ListTile(
                       leading: Icon(
@@ -56,7 +68,7 @@ class _ImportantDatesScreenState extends State<ImportantDatesScreen> {
                       ),
                       title: Text(entry.title),
                       subtitle: Text(
-                        '${course?.code ?? ''} - ${formatDate(entry.eventDate!)}',
+                        '${course?.code ?? ''} - ${formatEventDate(entry.eventDate!)}',
                       ),
                       onTap: () => Navigator.push(
                         context,

@@ -24,14 +24,12 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   bool onlyBookmarked = false;
 
   Future<void> addEntry(Course course) async {
-    final entry = await Navigator.push<Entry>(
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (context) => AddEntryScreen(courseId: course.id),
       ),
     );
-    if (entry == null || !mounted) return;
-    await context.read<NotebookProvider>().addEntry(entry);
   }
 
   @override
@@ -129,7 +127,6 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                                     EntryDetailsScreen(entryId: entry.id),
                               ),
                             ),
-                            onBookmark: () => notebook.toggleBookmark(entry),
                           );
                         },
                       ),

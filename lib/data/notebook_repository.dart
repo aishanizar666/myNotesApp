@@ -1,54 +1,126 @@
-import 'mock_data.dart';
+import 'dart:typed_data';
+
+import '../models/note_image.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/course.dart';
 import '../models/entry.dart';
 
 class NotebookRepository {
-  final List<Course> _courses = mockCourses();
-  final List<Entry> _entries = mockEntries();
-
-  // Fake delay so we can see the loading
-  Future<void> _wait() => Future.delayed(const Duration(milliseconds: 500));
+  SupabaseClient get _supabase => Supabase.instance.client;
+  String get _userId {
+    final user = _supabase.auth.currentUser;
+    if (user == null) throw const AuthException('Please log in again.');
+    return user.id;
+  }
 
   Future<List<Course>> getCourses() async {
-    await _wait();
-    return List.from(_courses);
+    final response = await _supabase
+        .from('courses')
+        .select()
+        .eq('user_id', _userId)
+        .order('created_at')
+        .order('id');
+    return response.map((json) => Course.fromJson(json)).toList();
   }
 
-  Future<List<Entry>> getEntries() async {
-    await _wait();
-    return List.from(_entries);
+  Future<Course> addCourse(Course course) async {
+    final response = await _supabase
+        .from('courses')
+        .insert({...course.toJson(), 'user_id': _userId})
+        .select()
+        .single();
+    return Course.fromJson(response);
   }
 
-  Future<void> addCourse(Course course) async {
-    await _wait();
-    _courses.add(course);
-  }
-
-  Future<void> updateCourse(Course course) async {
-    await _wait();
-    int index = _courses.indexWhere((c) => c.id == course.id);
-    _courses[index] = course;
+  Future<Course> updateCourse(Course course) async {
+    final response = await _supabase
+        .from('courses')
+        .update(course.toJson())
+        .eq('id', course.id)
+        .eq('user_id', _userId)
+        .select()
+        .single();
+    return Course.fromJson(response);
   }
 
   Future<void> deleteCourse(String courseId) async {
-    await _wait();
-    _courses.removeWhere((c) => c.id == courseId);
-    _entries.removeWhere((e) => e.courseId == courseId);
+    await _supabase
+        .from('courses')
+        .delete()
+        .eq('id', courseId)
+        .eq('user_id', _userId)
+        .select('id')
+        .single();
   }
 
-  Future<void> addEntry(Entry entry) async {
-    await _wait();
-    _entries.add(entry);
+  StorageFileApi get _images => _supabase.storage.from('note-images');
+
+  Future<String> uploadImage(String courseId, NoteImage image) async {
+    final path =
+        '$_userId/$courseId/${DateTime.now().microsecondsSinceEpoch}.${image.format}';
+    await _images.uploadBinary(
+      path,
+      image.bytes,
+      fileOptions: FileOptions(contentType: 'image/${image.format}'),
+    );
+    return path;
   }
 
-  Future<void> updateEntry(Entry entry) async {
-    await _wait();
-    int index = _entries.indexWhere((e) => e.id == entry.id);
-    _entries[index] = entry;
+  Future<Uint8List> downloadImage(String path) => _images.download(path);
+
+  Future<void> removeImages(List<String> paths) async {
+    await _images.remove(paths);
+  }
+
+  Future<List<Entry>> getEntries() async {
+    // RLS restricts notes to courses owned by the signed-in user.
+    final response = await _supabase
+        .from('notes')
+        .select()
+        .order('created_at', ascending: false)
+        .order('id');
+    return response.map((json) => Entry.fromJson(json)).toList();
+  }
+
+  Future<Entry> addEntry(Entry entry) async {
+    final response = await _supabase
+        .from('notes')
+        .insert({...entry.toJson(), 'course_id': entry.courseId})
+        .select()
+        .single();
+    return Entry.fromJson(response);
+  }
+
+  Future<Entry> updateEntry(Entry entry) async {
+    final response = await _supabase
+        .from('notes')
+        .update(entry.toJson())
+        .eq('id', entry.id)
+        .eq('course_id', entry.courseId)
+        .select()
+        .single();
+    return Entry.fromJson(response);
+  }
+
+  Future<Entry> toggleBookmark(Entry entry) async {
+    final response = await _supabase
+        .from('notes')
+        .update({'is_bookmarked': !entry.isBookmarked})
+        .eq('id', entry.id)
+        .eq('course_id', entry.courseId)
+        .select()
+        .single();
+    return Entry.fromJson(response);
   }
 
   Future<void> deleteEntry(String entryId) async {
-    await _wait();
-    _entries.removeWhere((e) => e.id == entryId);
+    await _supabase
+        .from('notes')
+        .delete()
+        .eq('id', entryId)
+        .select('id')
+        .single();
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../helpers.dart';
 import '../providers/user_provider.dart';
 
@@ -23,12 +25,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void register() {
+  bool loading = false;
+
+  Future<void> register() async {
     if (!formKey.currentState!.validate()) return;
     formKey.currentState!.save();
-
-    context.read<UserProvider>().register(name, email);
-    Navigator.pushNamedAndRemoveUntil(context, '/courses', (route) => false);
+    setState(() => loading = true);
+    try {
+      final signedIn = await context.read<UserProvider>().register(
+        name,
+        email,
+        passwordController.text,
+      );
+      if (!mounted || signedIn) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Check your email to confirm your account before logging in.',
+          ),
+        ),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      final message = e is AuthException
+          ? e.message
+          : 'Could not connect. Please try again.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override
@@ -65,15 +92,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 obscureText: true,
                 validator: (value) {
-                  if (value != passwordController.text)
+                  if (value != passwordController.text) {
                     return 'Passwords do not match';
+                  }
                   return null;
                 },
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: register,
-                child: const Text('Register'),
+                onPressed: loading ? null : register,
+                child: loading
+                    ? const CircularProgressIndicator()
+                    : const Text('Register'),
               ),
             ],
           ),

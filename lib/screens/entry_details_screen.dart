@@ -1,6 +1,9 @@
+import '../widgets/attachment_preview.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/entry_tile.dart';
 import '../helpers.dart';
 import '../models/course.dart';
 import '../models/entry.dart';
@@ -13,37 +16,65 @@ class EntryDetailsScreen extends StatelessWidget {
   const EntryDetailsScreen({super.key, required this.entryId});
 
   Future<void> editEntry(BuildContext context, Entry oldEntry) async {
-    final entry = await Navigator.push<Entry>(
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (context) =>
             AddEntryScreen(courseId: oldEntry.courseId, entry: oldEntry),
       ),
     );
-    if (entry == null || !context.mounted) return;
-    await context.read<NotebookProvider>().updateEntry(entry);
   }
 
   void deleteEntry(BuildContext context, Entry entry) {
+    bool deleting = false;
     showDialog(
+      barrierDismissible: false,
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete entry'),
-        content: Text('Delete "${entry.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => PopScope(
+          canPop: !deleting,
+          child: AlertDialog(
+            title: const Text('Delete entry'),
+            content: Text('Delete "${entry.title}"?'),
+            actions: [
+              TextButton(
+                onPressed: deleting ? null : () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: deleting
+                    ? null
+                    : () async {
+                        setDialogState(() => deleting = true);
+                        try {
+                          await context.read<NotebookProvider>().deleteEntry(
+                            entry.id,
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
+                          if (context.mounted) Navigator.pop(context);
+                        } catch (_) {
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Could not delete entry. Please try again.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                child: deleting
+                    ? const CircularProgressIndicator()
+                    : const Text('Delete'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext); // close the dialog
-              Navigator.pop(context); // go back to the list
-              context.read<NotebookProvider>().deleteEntry(entry.id);
-            },
-            child: const Text('Delete'),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -65,23 +96,22 @@ class EntryDetailsScreen extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Entry Details'),
             actions: [
-              IconButton(
-                icon: Icon(
-                  entry.isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                ),
-                onPressed: () => notebook.toggleBookmark(entry),
-              ),
+              BookmarkButton(entry: entry),
               IconButton(
                 icon: const Icon(Icons.edit),
-                onPressed: () => editEntry(context, entry),
+                onPressed: notebook.savingBookmark(entry.id)
+                    ? null
+                    : () => editEntry(context, entry),
               ),
               IconButton(
                 icon: const Icon(Icons.delete),
-                onPressed: () => deleteEntry(context, entry),
+                onPressed: notebook.savingBookmark(entry.id)
+                    ? null
+                    : () => deleteEntry(context, entry),
               ),
             ],
           ),
-          body: Padding(
+          body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,9 +128,13 @@ class EntryDetailsScreen extends StatelessWidget {
                 Text('Type: ${entryTypeName(entry.type)}'),
                 Text('Created: ${formatDate(entry.createdAt)}'),
                 if (entry.eventDate != null)
-                  Text('Event date: ${formatDate(entry.eventDate!)}'),
+                  Text('Event date: ${formatEventDate(entry.eventDate!)}'),
                 const Divider(height: 32),
                 Text(entry.content, style: const TextStyle(fontSize: 16)),
+                if (entry.attachmentPath != null) ...[
+                  const SizedBox(height: 16),
+                  AttachmentPreview(entry.attachmentPath!),
+                ],
               ],
             ),
           ),
